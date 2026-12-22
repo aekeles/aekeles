@@ -116,6 +116,7 @@ def fmt_local(ms):
 
 def build_message(kind_bull, low, high, gap_pct, c3, price, kz, st_dir, st_line):
     arrow = "🟢 BULLISH FVG" if kind_bull else "🔴 BEARISH FVG"
+    st_icon = "📈" if st_dir == 1 else "📉"
     st_txt = "🟢 YUKARI (alış baskısı)" if st_dir == 1 else "🔴 AŞAĞI (satış baskısı)"
     kz_txt = f"✅ {kz}" if kz else "⏸ Kill zone dışı"
 
@@ -127,14 +128,14 @@ def build_message(kind_bull, low, high, gap_pct, c3, price, kz, st_dir, st_line)
         f"{arrow}\n"
         f"━━━━━━━━━━━━━━━━━━\n"
         f"📌 {SYMBOL} · {TIMEFRAME}\n"
-        f"📦 Bölge : {low:,.2f} → {high:,.2f}\n"
+        f"📊 Bölge : {low:,.2f} → {high:,.2f}\n"
         f"📏 Boşluk: %{gap_pct:.2f}\n"
         f"💰 Fiyat : {price:,.2f}\n"
         f"🕐 Mum   : {fmt_local(c3[0])}\n"
         f"━━━━━━━━━━━━━━━━━━\n"
         f"🎯 Kill Zone : {kz_txt}\n"
-        f"📈 SuperTrend: {st_txt}\n"
-        f"   Çizgi: {st_line:,.2f}\n"
+        f"{st_icon} SuperTrend: {st_txt}\n"
+        f"   📍 Çizgi: {st_line:,.2f}\n"
         f"⚖️ {uyum}"
     )
 
