@@ -135,9 +135,7 @@ def build_message(kind_bull, low, high, gap_pct, c3, price, kz, st_dir, st_line)
         f"🎯 Kill Zone : {kz_txt}\n"
         f"📈 SuperTrend: {st_txt}\n"
         f"   Çizgi: {st_line:,.2f}\n"
-        f"⚖️ {uyum}\n"
-        f"━━━━━━━━━━━━━━━━━━\n"
-        f"ℹ️ Kill zone saatleri New York saatine göredir. Yatırım tavsiyesi değildir."
+        f"⚖️ {uyum}"
     )
 
 
