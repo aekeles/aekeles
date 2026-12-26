@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """FVG botunun bulut surumu: GitHub Actions uzerinde calisir, bilgisayar gerekmez.
 
-Forex (Yahoo), BTC (Binance), spot altin ve Nasdaq 100'un 1 saatlik mumlarinda FVG olusunca Telegram'a bildirir.
+Forex (Yahoo), BTC (Binance), spot altin, Nasdaq 100 ve US30'un 1 saatlik mumlarinda FVG olusunca Telegram'a bildirir.
 Mesaj sablonu, kill zone ve SuperTrend fvg_alert.py'den gelir.
 """
 import json
@@ -21,7 +21,7 @@ from fvg_alert import (LOCAL, MIN_GAP_PCT, ST_MULT, ST_PERIOD, build_message, ki
                        load_state, save_state, send_telegram, supertrend)
 
 # ad: (kaynak, kod, fiyat hanesi)
-# "vadeli": mumlar vadeli kontrattan gelir, spot ile arasindaki fark olculup dusulur (bkz. fark_altin, fark_nasdaq)
+# "vadeli": mumlar vadeli kontrattan gelir, spot ile arasindaki fark olculup dusulur (bkz. fark_altin, fark_endeks)
 SEMBOL = {
     "EUR/USD": ("yahoo", "EURUSD=X", 5),
     "GBP/USD": ("yahoo", "GBPUSD=X", 5),
@@ -31,8 +31,10 @@ SEMBOL = {
     "BTC/USDT": ("binance", "BTCUSDT", 2),
     "XAU/USD": ("vadeli", "GC=F", 2),
     "NAS100": ("vadeli", "NQ=F", 2),
+    "US30": ("vadeli", "YM=F", 2),
 }
 SAAT = 3600 * 1000
+ENDEKS = {"NQ=F": "%5ENDX", "YM=F": "%5EDJI"}
 GECIKME = {"vadeli": 20 * 60 * 1000}     # borsa verisi ~10 dk gecikmeli; mum tamamlanmadan bakma
 ENGEC = 6 * SAAT        # GitHub gecikirse en cok 6 saat oncesine kadar kacan mumlara bak
 HATA_SINIR = 8          # bu kadar ust uste hatada bir kez haber ver
@@ -80,9 +82,9 @@ def saatlik(m5):
     return out
 
 
-def fark_nasdaq(m5, durum, simdi):
+def fark_endeks(m5, endeks):
     """vadeli - endeks: son seansin ayni andaki kapanislari"""
-    e = {m[0]: m[4] for m in yahoo_ham("%5ENDX", "5m", "5d")}
+    e = {m[0]: m[4] for m in yahoo_ham(endeks, "5m", "5d")}
     f = [m[4] - e[m[0]] for m in m5 if m[0] in e][-78:]
     return median(f)
 
@@ -115,7 +117,7 @@ def fark_altin(m5, durum, simdi):
 
 def vadeli(kod, durum, simdi):
     m5 = yahoo_ham(kod, "5m", "1mo")
-    f = {"GC=F": fark_altin, "NQ=F": fark_nasdaq}[kod](m5, durum, simdi)
+    f = fark_altin(m5, durum, simdi) if kod == "GC=F" else fark_endeks(m5, ENDEKS[kod])
     if abs(f) > .03 * m5[-1][4]:
         raise ValueError("vadeli-spot farki anormal")
     print(f"{kod} vadeli-spot farki {f:.2f}")

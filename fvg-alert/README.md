@@ -10,13 +10,13 @@ Ubuntu dizüstünde (`~/.local/share/fvg-alert/`) systemd kullanıcı zamanlayı
 ## Bulut sürümü (bilgisayar gerekmez)
 
 `bulut.py`, `.github/workflows/fvg-bot.yml` ile GitHub üzerinde çalışır. EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD,
-BTC/USDT, spot altın (XAU/USD) ve Nasdaq 100 1 saatlik mumlarına bakar; mesaj şablonu `fvg_alert.py` ile ortaktır.
+BTC/USDT, spot altın (XAU/USD), Nasdaq 100 ve US30 1 saatlik mumlarına bakar; mesaj şablonu `fvg_alert.py` ile ortaktır.
 
 1. Depoda Settings → Secrets and variables → Actions → New repository secret ile `TELEGRAM_BOT_TOKEN` ve `TELEGRAM_CHAT_ID` eklenir.
 2. Actions → "FVG bildirim botu" → Run workflow deneme mesajı atar.
 3. Bilgisayardaki eski bot kapatılır, yoksa BTC mesajı iki kez gelir: `systemctl --user disable --now fvg-alert.timer`
 
-Altın ve Nasdaq mumları vadeli kontrattan (GC, NQ) gelir, spot ile arasındaki fark ölçülüp düşülür.
+Altın, Nasdaq ve US30 mumları vadeli kontrattan (GC, NQ, YM) gelir, spot ile arasındaki fark ölçülüp düşülür.
 
 Depoda 60 gün hiç değişiklik olmazsa GitHub zamanlayıcıyı kapatır; Actions sayfasından tekrar açılır.
 
