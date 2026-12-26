@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """FVG botunun bulut surumu: GitHub Actions uzerinde calisir, bilgisayar gerekmez.
 
-BTC (Binance) ve forex (Yahoo) 1 saatlik mumlarinda FVG olusunca Telegram'a bildirir.
+Yedi forex majorunun (Yahoo) 1 saatlik mumlarinda FVG olusunca Telegram'a bildirir.
 Mesaj sablonu, kill zone ve SuperTrend fvg_alert.py'den gelir.
 """
 import json
@@ -21,11 +21,14 @@ from fvg_alert import (LOCAL, MIN_GAP_PCT, ST_MULT, ST_PERIOD, build_message, ki
 
 # ad: (kaynak, kod, fiyat hanesi)
 SEMBOL = {
-    "BTC/USDT": ("binance", "BTCUSDT", 2),
+    # "BTC/USDT": ("binance", "BTCUSDT", 2),   # kapali; acmak icin bastaki # silinir
     "EUR/USD": ("yahoo", "EURUSD=X", 5),
     "GBP/USD": ("yahoo", "GBPUSD=X", 5),
     "USD/JPY": ("yahoo", "USDJPY=X", 3),
+    "USD/CHF": ("yahoo", "USDCHF=X", 5),
     "AUD/USD": ("yahoo", "AUDUSD=X", 5),
+    "USD/CAD": ("yahoo", "USDCAD=X", 5),
+    "NZD/USD": ("yahoo", "NZDUSD=X", 5),
 }
 SAAT = 3600 * 1000
 ENGEC = 6 * SAAT        # GitHub gecikirse en cok 6 saat oncesine kadar kacan mumlara bak
