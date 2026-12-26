@@ -115,7 +115,7 @@ def main():
     yerel = now.astimezone(LOCAL)
     gun = yerel.strftime("%Y-%m-%d")
     if yerel.hour >= RAPOR_SAATI and durum.get("rapor") != gun:
-        send_telegram("💓 Trade Asistan çalışıyor (bulut)\n"
+        send_telegram("🔄 Trade Asistan çalışıyor (bulut)\n"
                       f"Son rapordan beri {durum['kontrol']} kontrol, {durum['fvg']} FVG bildirimi.\n"
                       f"Sonraki rapor yarın {RAPOR_SAATI:02d}:00 sonrası. Gelmezse GitHub'daki botu kontrol et.")
         durum.update(rapor=gun, kontrol=0, fvg=0)

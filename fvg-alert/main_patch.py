@@ -22,7 +22,7 @@ def heartbeat(state, now):
     today = local.strftime("%Y-%m-%d")
     if local.hour >= HEARTBEAT_HOUR and state.get("hb_date") != today:
         send_telegram(
-            "💓 Trade Asistan çalışıyor\n"
+            "🔄 Trade Asistan çalışıyor\n"
             f"Son rapordan beri {state['runs']} kontrol, {state.get('fvgs', 0)} FVG bildirimi.\n"
             f"Sonraki rapor yarın {HEARTBEAT_HOUR:02d}:00 sonrası ilk kontrolde. "
             "Gelmezse bilgisayarı kontrol et."

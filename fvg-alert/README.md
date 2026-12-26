@@ -21,7 +21,7 @@ Depoda 60 gün hiç değişiklik olmazsa GitHub zamanlayıcıyı kapatır; Actio
 ## Mesajlar
 
 - FVG bildirimi: bölge, boşluk %, kill zone, SuperTrend yönü ve uyumu.
-- 💓 Günlük rapor: her gün 09:00 (İstanbul) sonrası ilk kontrolde. Gelmediyse bilgisayar kapalı ya da uykudadır.
+- 🔄 Günlük rapor: her gün 09:00 (İstanbul) sonrası ilk kontrolde. Gelmediyse bilgisayar kapalı ya da uykudadır.
 - 🔄 Geri döndüm: iki çalışma arası 3 saatten uzunsa, aradaki süreyi bildirir.
 
 Ayarlar: `FVG_HEARTBEAT_HOUR` (varsayılan 9), `FVG_GAP_ALERT_HOURS` (varsayılan 3).
