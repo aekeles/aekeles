@@ -15,7 +15,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-import ccxt
 import requests
 
 SYMBOL = os.getenv("FVG_SYMBOL", "BTC/USDT")
@@ -24,8 +23,8 @@ MIN_GAP_PCT = float(os.getenv("FVG_MIN_GAP_PCT", "0.05"))
 ST_PERIOD = int(os.getenv("ST_PERIOD", "10"))
 ST_MULT = float(os.getenv("ST_MULT", "3"))
 
-BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
-CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"].strip()
+CHAT_ID = os.environ["TELEGRAM_CHAT_ID"].strip()
 
 STATE_FILE = Path(os.getenv("FVG_STATE_FILE", Path.home() / ".local/state/fvg-alert/state.json"))
 
@@ -114,7 +113,7 @@ def fmt_local(ms):
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).astimezone(LOCAL).strftime("%d.%m %H:%M")
 
 
-def build_message(kind_bull, low, high, gap_pct, c3, price, kz, st_dir, st_line):
+def build_message(kind_bull, low, high, gap_pct, c3, price, kz, st_dir, st_line, sembol=SYMBOL, hane=2):
     arrow = "🟢 BULLISH FVG" if kind_bull else "🔴 BEARISH FVG"
     st_icon = "📈" if st_dir == 1 else "📉"
     st_txt = "🟢 YUKARI (alış baskısı)" if st_dir == 1 else "🔴 AŞAĞI (satış baskısı)"
@@ -127,15 +126,15 @@ def build_message(kind_bull, low, high, gap_pct, c3, price, kz, st_dir, st_line)
     return (
         f"{arrow}\n"
         f"━━━━━━━━━━━━━━━━━━\n"
-        f"📌 {SYMBOL} · {TIMEFRAME}\n"
-        f"📊 Bölge : {low:,.2f} → {high:,.2f}\n"
+        f"📌 {sembol} · {TIMEFRAME}\n"
+        f"📊 Bölge : {low:,.{hane}f} → {high:,.{hane}f}\n"
         f"📏 Boşluk: %{gap_pct:.2f}\n"
-        f"💰 Fiyat : {price:,.2f}\n"
+        f"💰 Fiyat : {price:,.{hane}f}\n"
         f"🕐 Mum   : {fmt_local(c3[0])}\n"
         f"━━━━━━━━━━━━━━━━━━\n"
         f"🎯 Kill Zone : {kz_txt}\n"
         f"{st_icon} SuperTrend: {st_txt}\n"
-        f"   📍 Çizgi: {st_line:,.2f}\n"
+        f"   📍 Çizgi: {st_line:,.{hane}f}\n"
         f"⚖️ {uyum}"
     )
 
@@ -175,6 +174,8 @@ def heartbeat(state, now):
 
 
 def check_fvg(state):
+    import ccxt  # yalniz bilgisayardaki surum kullanir; bulut.py kendi verisini ceker
+
     exchange = ccxt.binance({"enableRateLimit": True})
     candles = exchange.fetch_ohlcv(SYMBOL, TIMEFRAME, limit=200)
 
