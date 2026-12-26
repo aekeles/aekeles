@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """FVG botunun bulut surumu: GitHub Actions uzerinde calisir, bilgisayar gerekmez.
 
-Yedi forex majorunun (Yahoo) 1 saatlik mumlarinda FVG olusunca Telegram'a bildirir.
+Forex (Yahoo), BTC (Binance), spot altin ve Nasdaq 100'un 1 saatlik mumlarinda FVG olusunca Telegram'a bildirir.
 Mesaj sablonu, kill zone ve SuperTrend fvg_alert.py'den gelir.
 """
 import json
@@ -9,6 +9,7 @@ import os
 import sys
 import time
 from datetime import datetime, timezone
+from statistics import median
 
 import requests
 
@@ -20,17 +21,19 @@ from fvg_alert import (LOCAL, MIN_GAP_PCT, ST_MULT, ST_PERIOD, build_message, ki
                        load_state, save_state, send_telegram, supertrend)
 
 # ad: (kaynak, kod, fiyat hanesi)
+# "vadeli": mumlar vadeli kontrattan gelir, spot ile arasindaki fark olculup dusulur (bkz. fark_altin, fark_nasdaq)
 SEMBOL = {
-    # "BTC/USDT": ("binance", "BTCUSDT", 2),   # kapali; acmak icin bastaki # silinir
     "EUR/USD": ("yahoo", "EURUSD=X", 5),
     "GBP/USD": ("yahoo", "GBPUSD=X", 5),
     "USD/JPY": ("yahoo", "USDJPY=X", 3),
-    "USD/CHF": ("yahoo", "USDCHF=X", 5),
     "AUD/USD": ("yahoo", "AUDUSD=X", 5),
     "USD/CAD": ("yahoo", "USDCAD=X", 5),
-    "NZD/USD": ("yahoo", "NZDUSD=X", 5),
+    "BTC/USDT": ("binance", "BTCUSDT", 2),
+    "XAU/USD": ("vadeli", "GC=F", 2),
+    "NAS100": ("vadeli", "NQ=F", 2),
 }
 SAAT = 3600 * 1000
+GECIKME = {"vadeli": 20 * 60 * 1000}     # borsa verisi ~10 dk gecikmeli; mum tamamlanmadan bakma
 ENGEC = 6 * SAAT        # GitHub gecikirse en cok 6 saat oncesine kadar kacan mumlara bak
 HATA_SINIR = 8          # bu kadar ust uste hatada bir kez haber ver
 RAPOR_SAATI = int(os.getenv("FVG_HEARTBEAT_HOUR", "9"))
@@ -43,11 +46,11 @@ def binance(kod):
     return [[int(x[0])] + [float(v) for v in x[1:5]] for x in r.json()]
 
 
-def yahoo(kod):
+def yahoo_ham(kod, aralik, sure):
     for i, sunucu in enumerate(("query1", "query2", "query1")):
         try:
             r = requests.get(f"https://{sunucu}.finance.yahoo.com/v8/finance/chart/{kod}",
-                             params={"interval": "1h", "range": "1mo"},
+                             params={"interval": aralik, "range": sure},
                              headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
             r.raise_for_status()
             j = r.json()["chart"]["result"][0]
@@ -58,8 +61,65 @@ def yahoo(kod):
             time.sleep(3)
     q = j["indicators"]["quote"][0]
     m = zip(j["timestamp"], q["open"], q["high"], q["low"], q["close"])
-    return [[t * 1000, o, h, l, c] for t, o, h, l, c in m if t % 3600 == 0 and None not in (o, h, l, c)]
+    return [[t * 1000, o, h, l, c] for t, o, h, l, c in m if None not in (o, h, l, c)]
 
+
+def yahoo(kod):
+    return [m for m in yahoo_ham(kod, "1h", "1mo") if m[0] % SAAT == 0]
+
+
+def saatlik(m5):
+    """5 dk mumlardan saat basina hizali 1 saatlik mum (Yahoo yarim gunlerde 1s mumlari kaydiriyor)"""
+    out = []
+    for t, o, h, l, c in m5:
+        s = t - t % SAAT
+        if out and out[-1][0] == s:
+            out[-1][2:] = [max(out[-1][2], h), min(out[-1][3], l), c]
+        else:
+            out.append([s, o, h, l, c])
+    return out
+
+
+def fark_nasdaq(m5, durum, simdi):
+    """vadeli - endeks: son seansin ayni andaki kapanislari"""
+    e = {m[0]: m[4] for m in yahoo_ham("%5ENDX", "5m", "5d")}
+    f = [m[4] - e[m[0]] for m in m5 if m[0] in e][-78:]
+    return median(f)
+
+
+def spot_altin():
+    try:
+        r = requests.get("https://api.gold-api.com/price/XAU", timeout=15)
+        r.raise_for_status()
+        return float(r.json()["price"])
+    except Exception:
+        r = requests.get("https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD", timeout=15)
+        r.raise_for_status()
+        q = r.json()[0]["spreadProfilePrices"][0]
+        return (q["bid"] + q["ask"]) / 2
+
+
+def fark_altin(m5, durum, simdi):
+    """vadeli - spot: her calismada spot fiyat not edilir, vadeli verisi gelince ayni ana ait fark alinir"""
+    try:
+        durum["altin"] = (durum.get("altin", []) + [[simdi, spot_altin()]])[-12:]
+    except Exception as e:
+        print("spot altin alinamadi:", type(e).__name__)
+    son = m5[-1][0] + 300_000
+    f = []
+    for t, spot in durum.get("altin", []):
+        if t <= son or simdi - son > SAAT:               # vadeli verisi o ani kapsiyor ya da piyasa kapali
+            f.append([m for m in m5 if m[0] <= t][-1][4] - spot)
+    return median(f) if f else m5[-1][4] - durum["altin"][-1][1]
+
+
+def vadeli(kod, durum, simdi):
+    m5 = yahoo_ham(kod, "5m", "1mo")
+    f = {"GC=F": fark_altin, "NQ=F": fark_nasdaq}[kod](m5, durum, simdi)
+    if abs(f) > .03 * m5[-1][4]:
+        raise ValueError("vadeli-spot farki anormal")
+    print(f"{kod} vadeli-spot farki {f:.2f}")
+    return [[m[0]] + [v - f for v in m[1:]] for m in saatlik(m5)]
 
 def fvg(c1, c3):
     """(alt, ust, yukari_mi) ya da None"""
@@ -72,8 +132,8 @@ def fvg(c1, c3):
 
 def kontrol(ad, durum, simdi):
     kaynak, kod, hane = SEMBOL[ad]
-    ham = {"binance": binance, "yahoo": yahoo}[kaynak](kod)
-    mum = [m for m in ham if m[0] + SAAT <= simdi]      # yalniz kapanmis mumlar
+    ham = vadeli(kod, durum, simdi) if kaynak == "vadeli" else {"binance": binance, "yahoo": yahoo}[kaynak](kod)
+    mum = [m for m in ham if m[0] + SAAT + GECIKME.get(kaynak, 0) <= simdi]      # yalniz kapanmis mumlar
     if len(mum) < 50:
         raise ValueError("yetersiz veri")
     son = durum["son"].get(ad, mum[-2][0])              # ilk calismada yalniz son mum

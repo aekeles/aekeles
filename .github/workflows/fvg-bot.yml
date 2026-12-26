@@ -3,7 +3,7 @@ name: FVG bildirim botu
 on:
   schedule:
     # Saat basi yogun oldugu icin 4 dk sonra; diger turlar atlanan ya da geciken calismayi telafi eder
-    - cron: "4,14,29,44 * * * *"
+    - cron: "4,14,24,44 * * * *"
   workflow_dispatch:        # "Run workflow" dugmesi: deneme mesaji atar
 
 permissions:
